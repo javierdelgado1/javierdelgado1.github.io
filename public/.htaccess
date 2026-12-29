@@ -2,9 +2,14 @@
   RewriteEngine On
   RewriteBase /
 
-  # Forzar HTTPS y dominio sin www (opcional, ajusta según prefieras)
-  RewriteCond %{HTTPS} off [OR]
+  # Forzar HTTPS (se mantiene el host que pidió el cliente)
+  RewriteCond %{HTTPS} off
+  RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [L,R=301]
+
+  # Dominio sin www para páginas. Los assets NO se redirigen: una redirección
+  # cruzada de www a apex rompe los módulos JS/CSS por CORS (pantalla en blanco).
   RewriteCond %{HTTP_HOST} ^www\. [NC]
+  RewriteCond %{REQUEST_URI} !^/(dist/)?assets/
   RewriteRule ^(.*)$ https://javierdelgado.com.ve/$1 [L,R=301]
 
   # Redirigir todas las rutas a index.html (SPA fallback)
@@ -23,6 +28,14 @@
   Header set X-Frame-Options "SAMEORIGIN"
   Header set X-XSS-Protection "1; mode=block"
 </IfModule>
+
+# CORS para assets estáticos: permite cargarlos desde www y apex
+<FilesMatch "\.(js|css|woff2?|ttf|otf|eot|svg|png|jpe?g|gif|webp|ico)$">
+  <IfModule mod_headers.c>
+    Header set Access-Control-Allow-Origin "*"
+  </IfModule>
+</FilesMatch>
+
 
 # Compresión
 <IfModule mod_deflate.c>
